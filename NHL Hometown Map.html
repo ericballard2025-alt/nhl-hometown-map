@@ -1,0 +1,240 @@
+
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="UTF-8"/>
+        <title>Kepler.gl embedded map</title>
+
+        <!--Uber Font-->
+        <link rel="stylesheet" href="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/uber-fonts/4.0.0/superfine.css">
+
+        <!--Kepler css-->
+        <link href="https://unpkg.com/kepler.gl@3.2.1/umd/keplergl.min.css" rel="stylesheet">
+
+        <!--MapBox css-->
+        <link href="https://api.tiles.mapbox.com/mapbox-gl-js/v1.1.1/mapbox-gl.css" rel="stylesheet">
+        <link href="https://unpkg.com/maplibre-gl@^3/dist/maplibre-gl.css" rel="stylesheet">
+
+        <!-— facebook open graph tags -->
+        <meta property="og:url" content="http://kepler.gl/" />
+        <meta property="og:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool" />
+        <meta property="og:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets." />
+        <meta property="og:site_name" content="kepler.gl" />
+        <meta property="og:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="800" />
+        <meta property="og:image:height" content="800" />
+
+        <!-— twitter card tags -->
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:site" content="@openjsf">
+        <meta name="twitter:creator" content="@openjsf">
+        <meta name="twitter:title" content="Large-scale WebGL-powered Geospatial Data Visualization Tool">
+        <meta name="twitter:description" content="Kepler.gl is a powerful web-based geospatial data analysis tool. Built on a high performance rendering engine and designed for large-scale data sets.">
+        <meta name="twitter:image" content="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/kepler.gl-meta-tag.png" />
+
+        <!-- Load React/Redux -->
+        <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+        <script src="https://unpkg.com/redux@4.2.1/dist/redux.js" crossorigin></script>
+        <script src="https://unpkg.com/react-redux@8.1.2/dist/react-redux.min.js" crossorigin></script>
+        <script src="https://unpkg.com/styled-components@6.1.8/dist/styled-components.min.js" crossorigin></script>
+
+        <!-- Load Kepler.gl -->
+        <script src="https://unpkg.com/kepler.gl@3.2.1/umd/keplergl.min.js" crossorigin></script>
+
+        <style type="text/css">
+          body {margin: 0; padding: 0; overflow: hidden;}
+        </style>
+
+        <!--MapBox token-->
+        <script>
+          /**
+           * Provide your MapBox Token
+           **/
+          const MAPBOX_TOKEN = 'pk.eyJ1IjoidWNmLW1hcGJveCIsImEiOiJjbDBiYzlveHgwdnF0M2NtZzUzZWZuNWZ4In0.l9J8ptz3MKwaU9I4PtCcig';
+          const WARNING_MESSAGE = 'Please Provide a Mapbox Token in order to use Kepler.gl. Edit this file and fill out MAPBOX_TOKEN with your access key';
+        </script>
+
+        <!-- GA: Delete this as you wish, However to pat ourselves on the back, we only track anonymous pageview to understand how many people are using kepler.gl. -->
+        <script>
+          (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+          (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+          m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+          })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
+          ga('create', 'UA-64694404-19', {
+            'storage': 'none',
+            'clientId': localStorage.getItem('ga:clientId')
+          });
+          ga(function(tracker) {
+              localStorage.setItem('ga:clientId', tracker.get('clientId'));
+          });
+          ga('set', 'checkProtocolTask', null); // Disable file protocol checking.
+          ga('set', 'checkStorageTask', null); // Disable cookie storage checking.
+          ga('set', 'historyImportTask', null); // Disable history checking (requires reading from cookies).
+          ga('set', 'page', 'keplergl-html');
+          ga('send', 'pageview');
+        </script>
+      </head>
+      <body>
+        <!-- We will put our React component inside this div. -->
+        <div id="app">
+          <!-- Kepler.gl map will be placed here-->
+        </div>
+
+        <!-- Load our React component. -->
+        <script>
+          /* Validate Mapbox Token */
+          if ((MAPBOX_TOKEN || '') === '' || MAPBOX_TOKEN === 'PROVIDE_MAPBOX_TOKEN') {
+            alert(WARNING_MESSAGE);
+          }
+
+          /** STORE **/
+          const reducers = (function createReducers(redux, keplerGl) {
+            return redux.combineReducers({
+              // mount keplerGl reducer
+              keplerGl: keplerGl.keplerGlReducer.initialState({
+                uiState: {
+                  readOnly: true,
+                  currentModal: null
+                }
+              })
+            });
+          }(Redux, KeplerGl));
+
+          const middleWares = (function createMiddlewares(keplerGl) {
+            return keplerGl.enhanceReduxMiddleware([
+              // Add other middlewares here
+            ]);
+          }(KeplerGl));
+
+          const enhancers = (function craeteEnhancers(redux, middles) {
+            return redux.applyMiddleware(...middles);
+          }(Redux, middleWares));
+
+          const store = (function createStore(redux, enhancers) {
+            const initialState = {};
+
+            return redux.createStore(
+              reducers,
+              initialState,
+              redux.compose(enhancers)
+            );
+          }(Redux, enhancers));
+          /** END STORE **/
+
+          /** COMPONENTS **/
+          var KeplerElement = (function makeKeplerElement(react, keplerGl, mapboxToken) {
+            var LogoSvg = function LogoSvg() {
+              return react.createElement(
+                "div",
+                { className: "logo-container", style: {position: 'fixed', zIndex: 10000, padding: '4px'} },
+                  react.createElement(
+                    "svg",
+                    {
+                      className: "kepler_gl__logo",
+                      width: "107px",
+                      height: "21px",
+                      viewBox: "0 0 124 24"
+                    },
+                    react.createElement(
+                      "g",
+                      { transform: "translate(13.500000, 13.500000) rotate(45.000000) translate(-13.500000, -13.500000) translate(4.000000, 4.000000)" },
+                      react.createElement("rect", { x: "0", y: "6", transform: "matrix(2.535181e-06 1 -1 2.535181e-06 18.1107 6.0369)", fill: "#535C6C", width: "12.1", height: "12.1" }),
+                      react.createElement("rect", { x: "6", y: "0", transform: "matrix(2.535182e-06 1 -1 2.535182e-06 18.1107 -6.0369)", fill:"#1FBAD6", width: "12.1", height: "12.1" })
+                    ),
+                    react.createElement(
+                      "g",
+                      {},
+                      react.createElement("path", { fill:"#1FBAD6", d: "M39,8.7h2.2l-2.8,4.2l2.9,5.1H39l-2.4-4.2h-1.3V18h-2V5l2-0.1v7.3h1.3L39,8.7z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M42.4,13.3c0-1.5,0.4-2.7,1.1-3.5s1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C42.8,16.1,42.4,14.9,42.4,13.3z M46.6,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S47.2,10.1,46.6,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M57.1,18.2c-1,0-1.8-0.3-2.3-0.9l0,0l0,1.3v2.5h-2V8.7h1.5l0.3,0.9h0c0.3-0.3,0.7-0.6,1.2-0.7 c0.4-0.2,0.9-0.3,1.4-0.3c1.2,0,2.1,0.4,2.7,1.1c0.6,0.7,0.9,2,0.9,3.7c0,1.6-0.3,2.8-1,3.7C59.2,17.8,58.3,18.2,57.1,18.2z M56.7,10.3c-0.4,0-0.8,0.1-1.1,0.2c-0.3,0.2-0.6,0.4-0.8,0.7v4.3c0.2,0.3,0.4,0.5,0.7,0.7c0.3,0.2,0.7,0.3,1.1,0.3 c0.7,0,1.2-0.2,1.6-0.7c0.4-0.5,0.5-1.3,0.5-2.5c0-0.8-0.1-1.4-0.2-1.8s-0.4-0.7-0.7-0.9C57.6,10.4,57.2,10.3,56.7,10.3z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M63.2,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S63.2,16.8,63.2,16z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M68.2,13.3c0-1.5,0.4-2.7,1.1-3.5c0.7-0.8,1.8-1.2,3.1-1.2c1.3,0,2.2,0.4,2.8,1.1c0.6,0.7,0.9,1.8,0.9,3.3 c0,0.4,0,0.8,0,1.1h-5.8c0,1.6,0.8,2.4,2.4,2.4c1,0,2-0.2,2.9-0.6l0.2,1.7c-0.4,0.2-0.9,0.4-1.4,0.5s-1.1,0.2-1.7,0.2 c-1.5,0-2.6-0.4-3.3-1.2C68.6,16.1,68.2,14.9,68.2,13.3z M72.4,10.1c-0.7,0-1.2,0.2-1.5,0.5c-0.4,0.4-0.6,0.9-0.6,1.7h4 c0-0.8-0.2-1.4-0.5-1.7S73,10.1,72.4,10.1z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M80.2,8.7l0.1,1.7h0c0.3-0.6,0.7-1.1,1.1-1.4c0.4-0.3,1-0.5,1.6-0.5c0.4,0,0.7,0,1,0.1l-0.1,2 c-0.3-0.1-0.7-0.2-1-0.2c-0.7,0-1.3,0.3-1.7,0.8c-0.4,0.5-0.7,1.2-0.7,2.1V18h-2V8.7H80.2z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M83.8,17c0-0.8,0.4-1.2,1.2-1.2c0.8,0,1.2,0.4,1.2,1.2c0,0.8-0.4,1.1-1.2,1.1C84.2,18.2,83.8,17.8,83.8,17z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M88.5,18.7c0-0.8,0.4-1.4,1.2-1.8c-0.6-0.3-0.9-0.8-0.9-1.5c0-0.7,0.4-1.2,1.1-1.6c-0.3-0.3-0.6-0.6-0.7-0.9 c-0.2-0.4-0.2-0.8-0.2-1.3c0-1,0.3-1.8,0.9-2.3c0.6-0.5,1.6-0.8,2.8-0.8c0.5,0,1,0,1.4,0.1c0.4,0.1,0.8,0.2,1.1,0.4l2.4-0.2v1.5 h-1.5c0.2,0.4,0.2,0.8,0.2,1.3c0,1-0.3,1.7-0.9,2.2s-1.5,0.8-2.7,0.8c-0.7,0-1.2-0.1-1.6-0.2c-0.1,0.1-0.2,0.2-0.3,0.3 c-0.1,0.1-0.1,0.2-0.1,0.4c0,0.2,0.1,0.3,0.2,0.4c0.1,0.1,0.3,0.2,0.6,0.2l2.7,0.2c1,0.1,1.7,0.3,2.2,0.6c0.5,0.3,0.8,0.9,0.8,1.7 c0,0.6-0.2,1.1-0.5,1.5c-0.4,0.4-0.9,0.8-1.5,1c-0.7,0.2-1.5,0.4-2.4,0.4c-1.3,0-2.3-0.2-3-0.6C88.8,20.1,88.5,19.5,88.5,18.7z M95.1,18.4c0-0.3-0.1-0.5-0.3-0.7s-0.6-0.2-1.1-0.3l-2.7-0.3c-0.2,0.1-0.4,0.3-0.5,0.5c-0.1,0.2-0.2,0.4-0.2,0.6 c0,0.4,0.2,0.8,0.5,1c0.4,0.2,1,0.3,1.8,0.3C94.2,19.5,95.1,19.2,95.1,18.4z M94.3,11.5c0-0.6-0.1-1-0.4-1.2 c-0.3-0.2-0.7-0.3-1.3-0.3c-0.7,0-1.1,0.1-1.4,0.3c-0.3,0.2-0.4,0.6-0.4,1.2s0.1,1,0.4,1.2c0.3,0.2,0.7,0.3,1.4,0.3 c0.6,0,1.1-0.1,1.3-0.4S94.3,12,94.3,11.5z" }),
+                      react.createElement("path", { fill:"#1FBAD6", d: "M99.4,16V5l2-0.1v10.8c0,0.3,0.1,0.5,0.2,0.6c0.1,0.1,0.3,0.2,0.6,0.2c0.3,0,0.6,0,0.9-0.1V18 c-0.4,0.1-1,0.2-1.6,0.2c-0.8,0-1.3-0.2-1.7-0.5S99.4,16.8,99.4,16z" })
+                    )
+                  )
+                );
+              };
+
+            return function App() {
+              var rootElm = react.useRef(null);
+              var _useState = react.useState({
+                width: window.innerWidth,
+                height: window.innerHeight
+              });
+              var windowDimension = _useState[0];
+              var setDimension = _useState[1];
+              react.useEffect(function sideEffect(){
+                function handleResize() {
+                  setDimension({width: window.innerWidth, height: window.innerHeight});
+                };
+                window.addEventListener('resize', handleResize);
+                return function() {window.removeEventListener('resize', handleResize);};
+              }, []);
+              return react.createElement(
+                'div',
+                {style: {position: 'absolute', left: 0, width: '100vw', height: '100vh'}},
+                LogoSvg(),
+                react.createElement(keplerGl.KeplerGl, {
+                  mapboxApiAccessToken: mapboxToken,
+                  id: "map",
+                  width: windowDimension.width,
+                  height: windowDimension.height
+                })
+              )
+            }
+          }(React, KeplerGl, MAPBOX_TOKEN));
+
+          const app = (function createReactReduxProvider(react, reactRedux, KeplerElement) {
+            return react.createElement(
+              reactRedux.Provider,
+              {store},
+              react.createElement(KeplerElement, null)
+            )
+          }(React, ReactRedux, KeplerElement));
+          /** END COMPONENTS **/
+
+          /** Render **/
+          (function render(react, reactDOM, app) {
+            const container = document.getElementById('app');
+            const root = reactDOM.createRoot(container);
+            root.render(app);
+          }(React, ReactDOM, app));
+        </script>
+        <!-- The next script will show how to interact directly with Kepler map store -->
+        <script>
+          /**
+           * Customize map.
+           * In the following section you can use the store object to dispatch Kepler.gl actions
+           * to add new data and customize behavior
+           */
+          (function customize(keplerGl, store) {
+            const datasets = [{"version":"v1","data":{"id":"szzz5n","label":"NHL Geocodes.csv","color":[143,47,191],"allData":[["Aalborg, DNK",1,57.0488195,9.921747],["Abbotsford, BC, CAN",1,49.0504377,-122.3044697],["Ajax, ON, CAN",3,43.8611288,-79.0259267],["Aldergrove, BC, CAN",1,49.0580516,-122.470667],["Alliston, ON, CAN",1,44.1539514,-79.8691544],["Alton, IL, USA",1,38.8906038,-90.1842764],["Amos, QC, CAN",1,48.5719053,-78.115965],["Anaheim, CA, USA",1,33.8365932,-117.9143012],["Anchorage, AK, USA",1,61.2175758,-149.8996785],["Andover, MA, USA",1,42.6627301,-71.1446897],["Andover, MN, USA",1,45.2332984,-93.2913405],["Angarsk, RUS",1,52.5451248,103.8881154],["Ann Arbor, MI, USA",3,42.2808256,-83.7430378],["Arcadia, CA, USA",1,34.1397292,-118.0353449],["Ardrossan, AB, CAN",1,53.551606,-113.142839],["Arlington, TX, USA",2,32.735687,-97.1080656],["Augsburg, DEU",1,48.3705449,10.89779],["Aurora, CO, USA",1,39.7294319,-104.8319195],["Aurora, ON, CAN",2,44.00648,-79.450396],["Avesta, SWE",1,60.14533,16.1738399],["Barnaul, RUS",2,53.3497499,83.7835737],["Barrie, ON, CAN",1,44.3893556,-79.6903316],["Baton Rouge, LA, USA",1,30.4514677,-91.1871466],["Baudette, MN, USA",1,48.7124736,-94.5999299],["Beaumont, AB, CAN",1,53.3521108,-113.415127],["Becancour, QC, CAN",1,46.3506215,-72.4350552],["Bedford, NY, USA",1,41.204262,-73.6437397],["Belleville, ON, CAN",1,44.1627589,-77.3832315],["Bellmawr, NJ, USA",1,39.8686729,-75.092841],["Berdsk, RUS",1,54.7750638,83.0800316],["Bern, CHE",2,46.9479739,7.4474468],["Biddeford, ME, USA",1,43.4925843,-70.4533844],["Biel, CHE",1,47.1367785,7.2467909],["Biloxi, MS, USA",1,30.3954269,-88.8870459],["Birmingham, MI, USA",1,42.5467012,-83.2113192],["Blainville, QC, CAN",1,45.6688961,-73.8728751],["Bloomfield Hills, MI, USA",2,42.583645,-83.2454883],["Boca Raton, FL, USA",1,26.3683064,-80.1289321],["Bocktr�sk, SWE",1,65.4339605,18.2261611],["Boden, SWE",2,65.8251188,21.6887028],["Borlange, SWE",1,60.484304,15.433969],["Boston, MA, USA",4,42.3555076,-71.0565364],["Bowmanville, ON, CAN",1,43.9118739,-78.6876283],["Boxford, MA, USA",1,42.6599138,-70.9971338],["Brainerd, MN, USA",1,46.3526733,-94.2020084],["Braintree, MA, USA",1,42.2079017,-71.0040013],["Brampton, ON, CAN",3,43.7315479,-79.7624177],["Brandon, MB, CAN",5,49.8437486,-99.9514807],["Brantford, ON, CAN",2,43.1394191,-80.263623],["Bratislava, SVK",1,48.1477745,17.1071553],["Brno, CZE",2,49.1950602,16.6068371],["Brockville, ON, CAN",1,44.5895244,-75.6842858],["Bromont, QC, CAN",1,45.3179544,-72.6569259],["Bronxville, NY, USA",1,40.9381544,-73.8320784],["Brooklyn, NY, USA",1,40.6781784,-73.9441579],["Buffalo, NY, USA",4,42.8869004,-78.8788896],["Burlington, ON, CAN",3,43.3255196,-79.7990319],["Burnaby, BC, CAN",1,49.2488091,-122.9805104],["Burnsville, MN, USA",2,44.7677424,-93.2777226],["Caledon, ON, CAN",1,43.8701204,-79.8670882],["Caledonia, ON, CAN",1,43.063926,-79.9520363],["Calgary, AB, CAN",16,51.0665261,-114.1340086],["Cambridge, ON, CAN",1,43.3616211,-80.3144276],["Camrose, AB, CAN",1,53.0173444,-112.8251176],["Canmore, AB, CAN",2,51.0883666,-115.3479101],["Canton, MA, USA",1,42.1589844,-71.1449419],["Canton, MI, USA",1,42.307458,-83.4871494],["Canton, NY, USA",1,44.5956163,-75.1690942],["Cap-Rouge, QC, CAN",1,46.765975,-71.3553918],["Carbonear, NL, CAN",1,47.72726,-53.2356788],["Cardiff, GBR",1,51.483707,-3.1680962],["Carlyle, SK, CAN",2,49.6339652,-102.2670806],["Chanhassen, MN, USA",1,44.8619645,-93.5323103],["Charlestown, MA, USA",1,42.3786556,-71.0615977],["Charlottetown, PE, CAN",2,46.23824,-63.1310704],["Chatham, NJ, USA",2,40.7408855,-74.3834385],["Chelyabinsk, RUS",6,55.1644419,61.4368431],["Cherepovets, RUS",1,59.132333,37.9091811],["Chesterfield, MO, USA",2,38.6631083,-90.5770675],["Chicago, IL, USA",1,41.88325,-87.6323879],["Chilliwack, BC, CAN",1,49.1579401,-121.9514666],["Chomutov, CZE",1,50.4634975,13.410737],["Chur, CHE",1,46.8507835,9.5319859],["Cleveland, OH, USA",1,41.49932,-81.6943605],["Clinton, ON, CAN",1,43.6172804,-81.5393953],["Cole Harbour, NS, CAN",1,44.6726512,-63.4782503],["Cologne, DEU",1,50.937531,6.9602786],["Colorado Springs, CO, USA",1,38.8353142,-104.8216009],["Columbus, OH, USA",3,39.9625112,-83.0032218],["Commerce, MI, USA",1,42.5695563,-83.4794976],["Comox, BC, CAN",1,49.6735133,-124.9282659],["Coon Rapids, MN, USA",1,45.1732394,-93.3030063],["Coquitlam, BC, CAN",4,49.2837626,-122.7932065],["Coral Springs, FL, USA",1,26.271192,-80.2706044],["Cranbrook, BC, CAN",2,49.5129678,-115.7694002],["Cumberland, RI, USA",1,41.9721816,-71.4061876],["Dallas, TX, USA",1,32.7766642,-96.7969879],["Danderyd, SWE",1,59.4113212,18.0577501],["Dardenne Prairie, MO, USA",1,38.7703087,-90.7293008],["Darien, CT, USA",2,41.0771914,-73.4686858],["Dartmouth, NS, CAN",1,44.6660885,-63.5675632],["Dauphin, MB, CAN",1,51.1496809,-100.0499383],["Davidson, SK, CAN",1,51.2628546,-105.9890338],["Dearborn, MI, USA",1,42.3222599,-83.1763145],["Delta, BC, CAN",1,49.0952155,-123.0264759],["Denver, CO, USA",2,39.7392358,-104.990251],["Detroit, MI, USA",2,42.3297182,-83.0424533],["Dorchester, MA, USA",1,42.2994848,-71.0648529],["Dorchester, ON, CAN",1,42.9852149,-81.049127],["Drayton Valley, AB, CAN",1,53.2214945,-114.976746],["Dublin, OH, USA",1,40.1024767,-83.1406167],["Duluth, MN, USA",1,46.7844571,-92.1055411],["East Amherst, NY, USA",1,43.0183126,-78.6969831],["East Longmeadow, MA, USA",1,42.0645396,-72.5125863],["East Palestine, OH, USA",1,40.8339509,-80.5403469],["East Weymouth, MA, USA",1,42.2175665,-70.9369005],["Eau Claire, WI, USA",2,44.811349,-91.4984941],["Eden Prairie, MN, USA",4,44.8546856,-93.470786],["Eden, NY, USA",1,42.652282,-78.8969785],["Edina, MN, USA",1,44.8896866,-93.3499489],["Edison, NJ, USA",1,40.5168636,-74.4062825],["Edmonton, AB, CAN",12,53.5461663,-113.4937355],["Eksj�, SWE",1,57.6651652,14.9732214],["Elk Grove, IL, USA",1,42.0039178,-87.9703461],["Elk River, MN, USA",1,45.303218,-93.5547381],["Elkhorn, MB, CAN",1,49.9753646,-101.2408402],["Elmira, NY, USA",1,42.0912025,-76.8046194],["Espoo, FIN",4,60.2054911,24.6559001],["Estevan, SK, CAN",2,49.1390842,-102.9914807],["Etobicoke, ON, CAN",1,43.6204946,-79.5131983],["Falun, SWE",3,60.60646,15.6355],["Fargo, ND, USA",2,46.8771863,-96.7898034],["Farmington Hills, MI, USA",1,42.4989936,-83.3677168],["Farmington, MN, USA",1,44.6402434,-93.1435497],["Feldkirch, AUT",1,47.24128,9.6019],["Florence, SC, USA",1,34.1973393,-79.7660945],["Forssa, FIN",1,60.8146319,23.6339467],["Fort Myers, FL, USA",1,26.6409247,-81.8605575],["Fort Saskatchewan, AB, CAN",1,53.6962239,-113.2163654],["Fort St. John, BC, CAN",1,56.252423,-120.846409],["Fort Wayne, IN, USA",1,41.0794759,-85.1362929],["Franklin Square, NY, USA",1,40.7073244,-73.6759635],["Franklin, MA, USA",1,42.530599,-72.6151169],["Fredericton, NB, CAN",1,45.9635895,-66.6431151],["Frydek-Mistek, CZE",1,49.6819305,18.3673216],["Gallivare, SWE",2,67.1379,20.6593618],["Gatineau, QC, CAN",1,45.4765446,-75.7012723],["Gavle, SWE",3,60.6748796,17.1412726],["Georgetown, ON, CAN",1,43.6508844,-79.9157628],["Gilroy, CA, USA",1,37.0029828,-121.5566373],["Glencoe, IL, USA",1,42.1350268,-87.7581188],["Glenview, IL, USA",1,42.0778065,-87.8223368],["G�teborg, SWE",1,57.70887,11.97456],["Gothenburg, SWE",3,57.70887,11.97456],["Grand Rapids, MI, USA",1,42.9704146,-85.6721946],["Grande Prairie, AB, CAN",1,55.170691,-118.7884808],["Green Bay, WI, USA",1,44.5133188,-88.0132958],["Greenlawn, NY, USA",1,40.8689871,-73.3651185],["Grosse Pointe, MI, USA",2,42.3861485,-82.9118591],["Haliburton, ON, CAN",1,45.176198,-78.549065],["Halifax, NS, CAN",6,44.8857087,-63.1005273],["Halmstad, SWE",1,56.6743748,12.8577884],["Ham Lake, MN, USA",1,45.2502429,-93.2499507],["Hameenlinna, FIN",1,60.9928787,24.4590243],["Hamilton, ON, CAN",5,43.2557206,-79.8711024],["H�rn�sand, SWE",1,62.6322698,17.9408714],["Hartland, MI, USA",1,42.6568196,-83.754382],["Haverhill, MA, USA",1,42.7765894,-71.0770811],["Havirov, CZE",1,49.7803923,18.4306254],["Havlickuv Brod, CZE",1,49.6043364,15.5796552],["Hearst, ON, CAN",1,49.6880184,-83.6669552],["Helsingborg, SWE",1,56.0464674,12.6945121],["Helsinki, FIN",2,60.1698557,24.938379],["Herisau, CHE",1,47.3857009,9.2798472],["Herning, DNK",2,56.138557,8.967322],["Hilton Head Island, SC, USA",1,32.216316,-80.752608],["Hingham, MA, USA",1,42.2418426,-70.8897712],["Hinsdale, IL, USA",1,41.8008642,-87.9370052],["Hj�rring, DNK",1,57.4567788,9.9957635],["Holland Landing, ON, CAN",1,44.0998608,-79.487423],["Holland, MI, USA",1,42.7893867,-86.1089511],["Hollidaysburg, PA, USA",1,40.4272949,-78.3889024],["Houston, TX, USA",1,29.7600771,-95.3701108],["Hradec Kralove, CZE",1,50.2103605,15.825211],["Huntsville, AL, USA",1,34.7295497,-86.5853155],["Innsbruck, AUT",1,47.2675322,11.3910349],["Jarfalla, SWE",1,59.4431024,17.8336732],["Jericho, NY, USA",1,40.7920441,-73.5398476],["Jesenice, SVN",1,46.4356519,14.0601046],["Jihlava, CZE",1,49.3983782,15.5870415],["Joensuu, FIN",1,62.6010155,29.7635719],["Johannesburg, ZAF",1,-26.205647,28.0337185],["Johnston, RI, USA",1,41.8205199,-71.512617],["Joliette, QC, CAN",1,46.0232315,-73.442545],["Jyv�skyl�, FIN",1,62.2426034,25.7472567],["Kadan, CZE",1,50.3759918,13.2713221],["Kamloops, BC, CAN",1,50.674522,-120.3272674],["Karlskrona, SWE",1,56.161224,15.5869],["Karlstad, SWE",8,59.3782296,13.5041809],["Kempele, FIN",1,64.9129283,25.5034842],["Keswick, ON, CAN",2,44.2266889,-79.453512],["Khabarovsk, RUS",1,48.4814433,135.0720667],["Kiiminki, FIN",1,65.1280652,25.7756512],["Kingston, ON, CAN",2,44.2334401,-76.4930295],["Kitchener, ON, CAN",7,43.4510934,-80.4925804],["Klagenfurt, AUT",1,46.625704,14.3137371],["Klatovy, CZE",1,49.3955549,13.2950937],["Korkino, RUS",1,54.8983671,61.3999489],["Kosice, SVK",2,48.7163857,21.2610746],["Kostroma, RUS",1,57.7677078,40.9262609],["Kramfors, SWE",1,62.9284332,17.7862947],["Krasnoyarsk, RUS",1,56.0152834,92.8932476],["Kristianstad, SWE",1,56.0293936,14.1566778],["Kromeriz, CZE",1,49.2916582,17.3993799],["Kungsbacka, SWE",1,57.4874919,12.0761927],["Kuopio, FIN",1,62.8965859,27.6785574],["L'Ile-Bizard, QC, CAN",1,45.4948893,-73.8907556],["Lafayette, CO, USA",1,39.9935959,-105.0897058],["Lakeville, MN, USA",5,44.6496868,-93.24272],["Landsbro, SWE",1,57.3693191,14.9031816],["Landskrona, SWE",1,55.8703477,12.8300802],["Langley, BC, CAN",2,49.1041779,-122.6603519],["LaSalle, QC, CAN",2,45.4305611,-73.6346777],["Laurel Hollow, NY, USA",1,40.8567653,-73.4695665],["Laval, QC, CAN",4,45.6066487,-73.712409],["Leksand, SWE",1,60.7303082,14.9998922],["Lethbridge, AB, CAN",2,49.6956181,-112.8451067],["Lidkoping, SWE",1,58.5035047,13.1570768],["Lincoln, MA, USA",1,42.4259283,-71.3039469],["Lindstrom, MN, USA",1,45.3894083,-92.8479921],["Linkoping, SWE",2,58.410807,15.6213727],["Lipetsk, RUS",1,52.6121996,39.5981225],["Liptovsk� Mikul�, SVK",1,49.0811487,19.6192067],["Littleton, CO, USA",1,39.613321,-105.0166498],["London, ON, CAN",8,42.9849233,-81.2452768],["Long Beach, NY, USA",1,40.5886507,-73.6668807],["Longueuil, QC, CAN",1,45.5135059,-73.4329187],["Los Gatos, CA, USA",1,37.2358078,-121.9623751],["Lugnvik, SWE",1,62.9294269,17.9113077],["Madison, WI, USA",1,43.0721661,-89.4007501],["Magnitogorsk, RUS",1,53.3927214,59.0623067],["Malmo, SWE",1,55.604981,13.003822],["Manchester, NH, USA",1,42.9956397,-71.4547891],["Manly, AUS",1,-33.7968627,151.2850167],["Maple Grove, MN, USA",1,45.0724642,-93.4557877],["Markham, ON, CAN",5,43.8599076,-79.3349945],["Marsta, SWE",1,59.6196463,17.8555094],["Mascouche, QC, CAN",1,45.7773374,-73.6323926],["Massapequa, NY, USA",1,40.6806563,-73.4742914],["Massena, NY, USA",1,44.9279308,-74.891794],["Matawan, NJ, USA",1,40.4079832,-74.235709],["Maykop, RUS",1,44.6076175,40.1046934],["Melville, SK, CAN",1,50.929452,-102.804654],["Mezhdurechensk, RUS",1,53.6933951,88.0558683],["Middletown, NJ, USA",2,40.3937384,-74.1022772],["Milford, CT, USA",1,41.2306979,-73.064036],["Milford, MA, USA",1,42.1415784,-71.5191856],["Milton, MA, USA",1,42.2495321,-71.0661653],["Mimico, ON, CAN",1,43.6183277,-79.5111199],["Minneapolis, MN, USA",3,44.977753,-93.2650108],["Minnetonka, MN, USA",1,44.937858,-93.4669177],["Minsk, BLR",2,53.9006011,27.558972],["Mission, BC, CAN",1,49.1329272,-122.3261603],["Mississauga, ON, CAN",9,43.5852972,-79.6449838],["Mogilev, BLR",1,53.8980663,30.3325337],["Moncton, NB, CAN",2,46.0878165,-64.7782313],["Montmagny, QC, CAN",1,46.9801031,-70.5565719],["Montr�al, QC, CAN",3,45.5018869,-73.5673919],["Moorhead, MN, USA",1,46.8737648,-96.7678039],["Moscow, RUS",11,55.7568721,37.6150527],["Mosinee, WI, USA",1,44.7930232,-89.7031784],["Mounds View, MN, USA",1,45.1049656,-93.2085582],["Mount Brydges, ON, CAN",1,42.9096845,-81.4958601],["Mt. Brydges, ON, CAN",1,42.9096845,-81.4958601],["Munich, DEU",1,48.1351253,11.5819806],["Munsingen, CHE",1,46.8746813,7.5627528],["Murmansk, RUS",1,68.9733113,33.0855848],["Nanaimo, BC, CAN",1,49.1658836,-123.9400647],["Naples, FL, USA",1,26.1391777,-81.7955475],["Naters, CHE",1,46.3239282,7.9916569],["Natick, MA, USA",1,42.2775281,-71.3468091],["Nepean, ON, CAN",1,45.3349046,-75.7241006],["New Haven, CT, USA",1,41.308274,-72.9278835],["New Liskeard, ON, CAN",1,47.5036644,-79.6978808],["New Westminster, BC, CAN",2,49.2057179,-122.910956],["New York, NY, USA",1,40.7127753,-74.0059728],["Newmarket, ON, CAN",1,44.059187,-79.461256],["Newport Beach, CA, USA",1,33.6041944,-117.8738554],["Newtown, CT, USA",1,41.4141172,-73.3035651],["Niagara Falls, NY, USA",1,43.0962143,-79.0377388],["Nizhnekamsk, RUS",1,55.613196,51.8469974],["Nizhny Tagil, RUS",1,57.9214912,59.9816186],["Nobleton, ON, CAN",1,43.9021887,-79.6526997],["Nokia, FIN",1,61.4803094,23.501203],["Noormarkku, FIN",1,61.5926845,21.8684223],["North Andover, MA, USA",1,42.6987024,-71.1350575],["North Billerica, MA, USA",1,42.5831997,-71.2848663],["North Chelmsford, MA, USA",1,42.6396055,-71.383617],["North Easton, MA, USA",1,42.066662,-71.1045482],["North Pole, AK, USA",1,64.7552465,-147.353425],["North Vancouver, BC, CAN",3,49.3199816,-123.0724139],["Northampton, MA, USA",1,42.3250896,-72.6412013],["Northbrook, IL, USA",1,42.1275267,-87.8289548],["Northville, MI, USA",1,42.4311464,-83.4832692],["Nousiainen, FIN",1,60.5990022,22.0825053],["Nove Mesto na Morave, CZE",1,49.5614432,16.0741877],["Novokuznetsk, RUS",4,53.7595935,87.1215705],["N�rnberg, DEU",1,49.4542881,11.0745641],["O'Fallon, MO, USA",1,38.8106075,-90.6998477],["Oakbank, MB, CAN",1,49.9380329,-96.8424423],["Oakville, ON, CAN",5,43.4507462,-79.7288743],["Olten, CHE",1,47.3499624,7.9037033],["Omaha, NE, USA",2,41.2565369,-95.9345034],["Omsk, RUS",3,54.9913545,73.3645204],["Orebro, SWE",1,59.2752626,15.2134105],["Orel, RUS",1,52.9668468,36.0624898],["Orlando, FL, USA",2,28.5383832,-81.3789269],["Ornskoldsvik, SWE",2,63.2900474,18.7166166],["Oshawa, ON, CAN",1,43.8975974,-78.8635999],["Oskarshamn, SWE",1,57.2656993,16.4473984],["Oslo, NOR",1,59.9121746,10.7312704],["Ostersund, SWE",1,63.1766832,14.6360681],["Ostervala, SWE",1,60.1808318,17.1799533],["Ostrava, CZE",2,49.8209226,18.2625243],["Ottawa, ON, CAN",6,45.4200572,-75.7003397],["Oulu, FIN",5,65.0120888,25.4650773],["Oxford, MI, USA",1,42.8247607,-83.2649576],["Palos, IL, USA",1,41.7040235,-87.8173687],["Parkland, FL, USA",1,26.3107774,-80.2532249],["Parma, OH, USA",1,41.4047742,-81.7229086],["Pasadena, CA, USA",1,34.1476527,-118.144302],["Pembroke Pines, FL, USA",1,26.007765,-80.2962555],["Penza, RUS",1,53.2272903,45],["Perm, RUS",1,58.0091683,56.2269674],["Peterborough, ON, CAN",3,44.3047061,-78.3199606],["Philadelphia, PA, USA",1,39.9525839,-75.1652215],["Phoenix, AZ, USA",4,33.4482948,-112.0725488],["Piikkio, FIN",1,60.4263325,22.5232337],["Pitea, SWE",1,65.316698,21.4800364],["Pittsburgh, PA, USA",4,40.4386612,-79.9972352],["Plano, TX, USA",2,33.0216577,-96.6979973],["Plessisville, QC, CAN",1,46.2194458,-71.7713791],["Plymouth, MI, USA",1,42.3714253,-83.4702132],["Pointe-Claire, QC, CAN",2,45.4719655,-73.7990191],["Pontiac, MI, USA",1,42.6389216,-83.2910468],["Pori, FIN",4,61.4851393,21.7974178],["Port Moody, BC, CAN",1,49.2849107,-122.8677562],["Port Perry, ON, CAN",1,44.1050454,-78.944148],["Prague, CZE",2,50.0755381,14.4378005],["Praha, CZE",4,50.0755381,14.4378005],["Prince Albert, SK, CAN",1,53.2033494,-105.7530705],["Quebec City, QC, CAN",3,46.8130816,-71.2074596],["Rauma, FIN",1,61.1308854,21.5059264],["Regina, SK, CAN",3,50.4452112,-104.6188944],["Richmond Hill, ON, CAN",3,43.8688079,-79.4137153],["Richmond, BC, CAN",2,49.1665898,-123.133569],["Riga, LVA",5,56.9676941,24.1056221],["Rimouski, QC, CAN",2,48.4389803,-68.5349704],["Robbinsville, NJ, USA",1,40.2162271,-74.6201132],["Roberval, QC, CAN",1,48.5157519,-72.2210043],["Rochester, MI, USA",1,42.680588,-83.1338214],["Rochester, NH, USA",1,43.304526,-70.9756186],["Rodovre, DNK",1,55.673514,12.465726],["Rogers, MN, USA",1,45.1878015,-93.5525206],["Rosenheim, DEU",1,47.8571272,12.1181047],["Roseville, MN, USA",1,45.0060767,-93.1566107],["Saginaw, MN, USA",1,46.8591081,-92.4443566],["Saint Paul, MN, USA",1,44.9537029,-93.0899578],["Saint-Georges-De-Beauce, QC, CAN",1,46.1229184,-70.670352],["Saint-Jerome, QC, CAN",1,45.775357,-74.004948],["Saint-Narcisse, QC, CAN",1,46.5637034,-72.4706026],["Sainte-Marie, QC, CAN",1,46.4390284,-71.0213182],["Salmon Arm, BC, CAN",1,50.7001034,-119.2838443],["Salt Lake City, UT, USA",1,40.7605601,-111.8881397],["Samara, RUS",1,53.203772,50.1606382],["San Diego, CA, USA",2,32.715738,-117.1610838],["San Ramon, CA, USA",1,37.7643595,-121.9539616],["Sarpsborg, NOR",1,59.2840729,11.1094028],["Saskatoon, SK, CAN",7,52.157902,-106.6701577],["Sault Ste. Marie, ON, CAN",2,46.5136494,-84.3357526],["Scarborough, ON, CAN",2,43.7764258,-79.2317521],["Scituate, MA, USA",1,42.1967833,-70.7687487],["Scottsdale, AZ, USA",2,33.4948764,-111.9216734],["Sergiyev Posad, RUS",1,56.3151766,38.136706],["Serov, RUS",1,59.6104645,60.6177431],["Sewell, NJ, USA",1,39.7662167,-75.1441926],["Shelby Township, MI, USA",1,42.6841189,-83.0344366],["Sherbrooke, QC, CAN",1,45.4042669,-71.893674],["Sherwood Park, AB, CAN",1,53.5412755,-113.2957634],["Siilinjarvi, FIN",1,63.0736826,27.661883],["Skelleftea, SWE",5,64.750244,20.950917],["Smithtown, NY, USA",1,40.854906,-73.1954295],["Solna, SWE",1,59.3641968,18.0124231],["Sorel-Tracy, QC, CAN",1,46.042825,-73.112302],["Sound Beach, NY, USA",1,40.9562099,-72.9678811],["Souris, MB, CAN",1,49.6207985,-100.2583026],["South Bend, IN, USA",1,41.6763545,-86.2519898],["South St. Paul, MN, USA",1,44.8759802,-93.0275802],["Spokane, WA, USA",1,47.6579711,-117.4235319],["St-Eustache, QC, CAN",1,45.5585489,-73.8960752],["St. Albert, AB, CAN",6,53.6539037,-113.6292701],["St. Catharines, ON, CAN",1,43.1599795,-79.2470299],["St. Cloud, MN, USA",1,45.5579451,-94.1632404],["St. Gallen, CHE",1,47.4244818,9.3767173],["St. John's, NL, CAN",2,47.5556097,-52.7452511],["St. Louis, MO, USA",4,38.627428,-90.1982439],["St. Malo, MB, CAN",1,49.3140936,-96.9536156],["St. Paul, MN, USA",3,44.9537029,-93.0899578],["Staten Island, NY, USA",1,40.6131714,-74.1214192],["Ste-Agathe-des-Monts, QC, CAN",1,46.0485628,-74.281603],["Ste-Agathe, QC, CAN",1,46.0485628,-74.281603],["Stillwater, MN, USA",1,45.056004,-92.8088443],["Stockholm, SWE",12,59.3327036,18.0656255],["Stoneham, MA, USA",1,42.4816758,-71.1001891],["Stouffvile, ON, CAN",1,43.9705861,-79.2442842],["Stratford, ON, CAN",1,43.3700007,-80.9822286],["Strathclair, MB, CAN",1,50.4270508,-100.3430569],["Strathroy, ON, CAN",1,42.95542,-81.6232333],["Sudbury, ON, CAN",1,46.4917317,-80.993029],["Summerside, PE, CAN",1,46.3933777,-63.7902331],["Sundbyberg, SWE",1,59.369325,17.9609133],["Sundsvall, SWE",2,62.390811,17.306927],["Surrey, BC, CAN",5,49.1913466,-122.8490125],["Syracuse, NY, USA",3,43.0494832,-76.1473977],["Tabor, CZE",1,49.4129888,14.6774664],["Tampere, FIN",4,61.4971456,23.7525985],["Tarrytown, NY, USA",1,41.0762077,-73.8587461],["The Pas, MB, CAN",1,53.8254947,-101.2427087],["Thousand Oaks, CA, USA",1,34.1761133,-118.8487793],["Thunder Bay, ON, CAN",4,48.3808951,-89.2476823],["Timra, SWE",1,62.4854563,17.3248651],["Togliatti, RUS",1,53.508525,49.4182196],["Toronto, ON, CAN",26,43.653226,-79.3831843],["Tranas, SWE",1,58.035518,14.975696],["Trebic, CZE",1,49.2147869,15.8795516],["Trencin, SVK",1,48.884936,18.0335209],["Trois-Rivi�res, QC, CAN",1,46.342982,-72.5420716],["Turku, FIN",2,60.4517504,22.2485771],["Two Harbors, MN, USA",1,47.0227111,-91.6707322],["Tyumen, RUS",1,57.1553394,65.5618636],["Ufa, RUS",1,54.734791,55.9578555],["Upplands Vasby, SWE",1,59.51961,17.92834],["Uppsala, SWE",2,59.8585638,17.6389267],["Uxbridge, ON, CAN",1,44.1094028,-79.1204998],["Val-d'Or, QC, CAN",1,48.0987106,-77.7967676],["Valkeakoski, FIN",1,61.2710721,24.0218],["Vancouver, BC, CAN",4,49.2827291,-123.1207375],["Vantaa, FIN",2,60.2933524,25.0377686],["Vasteras, SWE",4,59.6099005,16.5448091],["Vastervik, SWE",1,57.7577156,16.6369759],["Ventspils, LVA",1,57.4088355,21.620621],["Verona, NJ, USA",1,40.8315121,-74.2450419],["Victoria, BC, CAN",2,48.4284207,-123.3656444],["Victoriaville, QC, CAN",1,46.0556724,-71.9589559],["Viersen, DEU",1,51.2554987,6.3965235],["Vihti, FIN",1,60.4158273,24.3269174],["Viking, AB, CAN",1,53.0971617,-111.7755614],["Vitebsk, BLR",1,55.1926809,30.206359],["Vitkov, CZE",1,49.7744492,17.7494173],["Wainwright, AB, CAN",2,52.8431123,-110.8504203],["Warroad, MN, USA",1,48.9052657,-95.3144041],["Washington, MI, USA",1,42.7185255,-83.0354679],["Waterford, MI, USA",1,42.6601026,-83.386239],["Waterloo, ON, CAN",2,43.4642578,-80.5204096],["West Bloomfield, MI, USA",1,42.5575353,-83.3613662],["West Vancouver, BC, CAN",2,49.3286251,-123.1601981],["Whitby, ON, CAN",2,54.486335,-0.613347],["Whitefish, MT, USA",1,48.4106373,-114.3352652],["Whitehorse, YT, CAN",1,60.7197137,-135.0522761],["Whycocomagh, NS, CAN",1,45.9751009,-61.1215811],["Wilcox, SK, CAN",1,50.097934,-104.7225356],["Wilmette, IL, USA",1,42.0722513,-87.7228384],["Winchester, MA, USA",1,42.452303,-71.1369959],["Windsor, ON, CAN",3,42.3141129,-83.0367506],["Winnipeg, MB, CAN",9,49.8954221,-97.1385145],["Woodbridge, ON, CAN",1,43.7761753,-79.609243],["Woodridge, IL, USA",1,41.7469749,-88.0503406],["Wyandotte, MI, USA",1,42.2142064,-83.1499239],["Yakutsk, RUS",1,62.0396912,129.7422193],["Yarmouth, NS, CAN",1,43.8378563,-66.1197201],["Yaroslavl, RUS",4,57.6260744,39.8844708],["Yorkton, SK, CAN",1,51.2174482,-102.4739331],["Ypsilanti, MI, USA",1,42.2411499,-83.6129939],["Zell, DEU",1,50.0255154,7.1814392],["Zhlobin, BLR",1,52.893198,30.0419635],["Zhukovskiy, RUS",1,55.5974912,38.1132562],["Zurich, CHE",3,47.3768866,8.541694],["Zvolen, SVK",2,48.5761806,19.1371155]],"fields":[{"name":"Location","type":"string","format":"","analyzerType":"STRING"},{"name":"Count","type":"integer","format":"","analyzerType":"INT"},{"name":"Latitude","type":"real","format":"","analyzerType":"FLOAT"},{"name":"Longitude","type":"real","format":"","analyzerType":"FLOAT"}],"type":"","metadata":{"id":"szzz5n","format":"row","label":"NHL Geocodes.csv"},"disableDataOperation":false}}];
+            const config = {"version":"v1","config":{"visState":{"filters":[],"layers":[{"id":"z2iulj","type":"point","config":{"dataId":"szzz5n","columnMode":"points","label":"point","color":[212,175,55],"highlightColor":[252,242,26,255],"columns":{"lat":"Latitude","lng":"Longitude"},"isVisible":true,"visConfig":{"radius":15,"fixedRadius":false,"opacity":0.8,"outline":false,"thickness":2,"strokeColor":null,"colorRange":{"name":"Global Warming","type":"sequential","category":"Uber","colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"]},"strokeColorRange":{"name":"Global Warming","type":"sequential","category":"Uber","colors":["#4C0035","#880030","#B72F15","#D6610A","#EF9100","#FFC300"]},"radiusRange":[0,50],"filled":true,"billboard":false,"allowHover":true,"showNeighborOnHover":false,"showHighlightColor":true},"hidden":false,"textLabel":[{"field":null,"color":[255,255,255],"size":18,"offset":[0,0],"anchor":"start","alignment":"center","outlineWidth":0,"outlineColor":[255,0,0,255],"background":false,"backgroundColor":[0,0,200,255]}]},"visualChannels":{"colorField":null,"colorScale":"quantile","strokeColorField":null,"strokeColorScale":"quantile","sizeField":null,"sizeScale":"linear"}}],"effects":[],"interactionConfig":{"tooltip":{"fieldsToShow":{"szzz5n":[{"name":"Location","format":null},{"name":"Count","format":null},{"name":"Latitude","format":null},{"name":"Longitude","format":null}]},"compareMode":false,"compareType":"absolute","enabled":true},"brush":{"size":0.5,"enabled":false},"geocoder":{"enabled":false},"coordinate":{"enabled":false}},"layerBlending":"normal","overlayBlending":"normal","splitMaps":[],"animationConfig":{"currentTime":null,"speed":1},"editor":{"features":[],"visible":true}},"mapState":{"bearing":0,"dragRotate":false,"latitude":54.23114697277905,"longitude":-40.67707851551172,"pitch":0,"zoom":2.616180125046769,"isSplit":false,"isViewportSynced":true,"isZoomLocked":false,"splitMapViewports":[]},"mapStyle":{"styleType":"dark-matter","topLayerGroups":{},"visibleLayerGroups":{"label":true,"road":true,"border":false,"building":true,"water":true,"land":true,"3d building":false},"threeDBuildingColor":[15.035172933000911,15.035172933000911,15.035172933000911],"backgroundColor":[0,0,0],"mapStyles":{}},"uiState":{"mapControls":{"mapLegend":{"active":false}}}}};
+
+            const loadedData = keplerGl.KeplerGlSchema.load(
+              datasets,
+              config
+            );
+
+            // For some reason Kepler overwrites the config without extra wait time
+            window.setTimeout(() => {
+              store.dispatch(
+                keplerGl.addDataToMap({
+                  datasets: loadedData.datasets,
+                  config: loadedData.config,
+                  options: {
+                    centerMap: false,
+                  },
+                })
+              );
+            }, 500);
+          }(KeplerGl, store))
+        </script>
+      </body>
+    </html>
+  
